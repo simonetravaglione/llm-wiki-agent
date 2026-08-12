@@ -167,7 +167,11 @@ def check_log_coverage(pages: list[Path]) -> list[dict]:
         title_match = re.search(r'^title:\s*["\']?(.+?)["\']?\s*$', content, re.MULTILINE)
         fm_title = title_match.group(1).strip().lower() if title_match else ""
 
-        if slug not in logged_titles and fm_title not in logged_titles:
+        # A log entry rarely repeats the page title verbatim: it appends the
+        # author or edition ("Basics of Statistics — Jarkko Isotalo") while the
+        # page title carries a subtitle. Match on containment, not equality.
+        candidates = [t for t in (fm_title, slug) if t]
+        if not any(c in logged for logged in logged_titles for c in candidates):
             missing.append({
                 "path": str(p.relative_to(REPO_ROOT)),
                 "slug": p.stem,

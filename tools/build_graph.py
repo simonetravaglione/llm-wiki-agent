@@ -100,7 +100,9 @@ def all_wiki_pages() -> list[Path]:
 
 
 def extract_wikilinks(content: str) -> list[str]:
-    return list(set(re.findall(r'\[\[([^\]]+)\]\]', content)))
+    """[[Page|shown text]] resolves to Page — only the target counts."""
+    return list({link.split("|")[0].strip()
+                 for link in re.findall(r'\[\[([^\]]+)\]\]', content)})
 
 
 def extract_frontmatter_type(content: str) -> str:
@@ -1233,6 +1235,11 @@ def build_graph(infer: bool = True, open_browser: bool = False, clean: bool = Fa
         edges.extend(inferred)
         print(f"  → {len(inferred)} inferred edges")
         save_cache(cache)
+    else:
+        checkpoint_edges, _ = load_checkpoint()
+        if checkpoint_edges:
+            edges.extend(checkpoint_edges)
+            print(f"  → {len(checkpoint_edges)} inferred edges from checkpoint")
 
     # Deduplicate edges
     before_dedup = len(edges)

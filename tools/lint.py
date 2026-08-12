@@ -27,6 +27,8 @@ from datetime import date
 
 import os
 
+from ingest import append_log
+
 REPO_ROOT = Path(__file__).parent.parent
 WIKI_DIR = REPO_ROOT / "wiki"
 GRAPH_DIR = REPO_ROOT / "graph"
@@ -61,7 +63,9 @@ def all_wiki_pages() -> list[Path]:
 
 
 def extract_wikilinks(content: str) -> list[str]:
-    return re.findall(r'\[\[([^\]]+)\]\]', content)
+    """[[Page|shown text]] resolves to Page — only the target counts."""
+    return [link.split("|")[0].strip()
+            for link in re.findall(r'\[\[([^\]]+)\]\]', content)]
 
 
 def page_name_to_path(name: str) -> list[Path]:
@@ -256,7 +260,7 @@ def check_isolated_communities(graph_data: dict) -> list[dict]:
     return results
 
 
-def run_lint():
+def run_lint(semantic: bool = True):
     pages = all_wiki_pages()
     today = date.today().isoformat()
 
@@ -298,16 +302,18 @@ def run_lint():
     else:
         print("  [skip] no graph.json — run build_graph.py first for graph-aware checks")
 
-    # Build context for semantic checks (contradictions, gaps)
-    # Use a sample of pages to stay within context limits
-    sample = pages[:20]
-    pages_context = ""
-    for p in sample:
-        rel = p.relative_to(REPO_ROOT)
-        pages_context += f"\n\n### {rel}\n{read_file(p)[:1500]}"  # truncate long pages
+    semantic_report = ""
+    if semantic:
+        # Build context for semantic checks (contradictions, gaps)
+        # Use a sample of pages to stay within context limits
+        sample = pages[:20]
+        pages_context = ""
+        for p in sample:
+            rel = p.relative_to(REPO_ROOT)
+            pages_context += f"\n\n### {rel}\n{read_file(p)[:1500]}"  # truncate long pages
 
-    print("  running semantic lint via API...")
-    prompt = f"""You are linting an LLM Wiki. Review the pages below and identify:
+        print("  running semantic lint via API...")
+        prompt = f"""You are linting an LLM Wiki. Review the pages below and identify:
 1. Contradictions between pages (claims that conflict)
 2. Stale content (summaries that newer sources have superseded)
 3. Data gaps (important questions the wiki can't answer — suggest specific sources to find)
@@ -324,7 +330,7 @@ Return a markdown lint report with these sections:
 
 Be specific — name the exact pages and claims involved.
 """
-    semantic_report = call_llm(prompt, "LLM_MODEL", "claude-3-5-sonnet-latest", max_tokens=3000)
+        semantic_report = call_llm(prompt, "LLM_MODEL", "claude-3-5-sonnet-latest", max_tokens=3000)
 
     # Compose full report
     report_lines = [
@@ -423,26 +429,24 @@ Be specific — name the exact pages and claims involved.
             report_lines.append("No isolated communities — all clusters have external connections.")
         report_lines.append("")
 
-    report_lines.append("---")
-    report_lines.append("")
-    report_lines.append(semantic_report)
+    if semantic_report:
+        report_lines.append("---")
+        report_lines.append("")
+        report_lines.append(semantic_report)
 
     report = "\n".join(report_lines)
     print("\n" + report)
     return report
 
 
-def append_log(entry: str):
-    existing = read_file(LOG_FILE)
-    LOG_FILE.write_text(entry.strip() + "\n\n" + existing, encoding="utf-8")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Lint the LLM Wiki")
     parser.add_argument("--save", action="store_true", help="Save lint report to wiki/lint-report.md")
+    parser.add_argument("--no-semantic", action="store_true",
+                        help="Skip the LLM-powered semantic checks (structural only)")
     args = parser.parse_args()
 
-    report = run_lint()
+    report = run_lint(semantic=not args.no_semantic)
 
     if args.save and report:
         report_path = WIKI_DIR / "lint-report.md"

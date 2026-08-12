@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Source documents: keep the folder structure, never the files themselves
+raw/**
+!raw/**/
+!raw/.gitkeep
+!raw/**/.gitkeep
+
+# The wiki itself is yours — the repo ships index.md, log.md and overview.md
+# as empty skeletons, nothing else
+wiki/sources/
+wiki/entities/
+wiki/concepts/
+wiki/syntheses/
+wiki/.obsidian/
+wiki/*-report.md
+
+# Generated, rebuilt from the wiki in seconds
+graph/*
+!graph/.gitkeep

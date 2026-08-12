@@ -127,14 +127,36 @@ def update_index(new_entry: str, section: str = "Sources"):
     write_file(INDEX_FILE, content)
 
 
+LOG_HEADER = (
+    "# Wiki Log\n\n"
+    "Append-only chronological record of all operations.\n\n"
+    "Format: `## [YYYY-MM-DD] <operation> | <title>`\n\n"
+    "Parse recent entries: `grep \"^## \\[\" wiki/log.md | tail -10`\n\n"
+    "---"
+)
+
+
 def append_log(entry: str):
-    existing = read_file(LOG_FILE)
-    write_file(LOG_FILE, entry.strip() + "\n\n" + existing)
+    """Add an entry at the end of the log, keeping it chronological."""
+    entry_text = entry.strip()
+
+    if not LOG_FILE.exists():
+        write_file(LOG_FILE, f"{LOG_HEADER}\n\n{entry_text}\n")
+        return
+
+    existing = read_file(LOG_FILE).rstrip()
+    if not existing:
+        existing = LOG_HEADER
+    write_file(LOG_FILE, existing + "\n\n" + entry_text + "\n")
 
 
 def extract_wikilinks(content: str) -> list[str]:
-    """Extract all [[WikiLink]] targets from page content."""
-    return re.findall(r'\[\[([^\]]+)\]\]', content)
+    """Extract all [[WikiLink]] targets from page content.
+
+    Handles the Obsidian alias form [[Page|shown text]]: only the target counts.
+    """
+    return [link.split("|")[0].strip()
+            for link in re.findall(r'\[\[([^\]]+)\]\]', content)]
 
 
 def all_wiki_pages() -> set[str]:
@@ -394,6 +416,11 @@ if __name__ == "__main__":
                 print(f"  ... and {len(unindexed_all) - 20} more")
         else:
             print("All pages are indexed.")
+        sys.exit(0)
+
+    # Handle --log-add flag
+    if len(sys.argv) == 3 and sys.argv[1] == "--log-add":
+        append_log(sys.argv[2])
         sys.exit(0)
 
     # Parse flags

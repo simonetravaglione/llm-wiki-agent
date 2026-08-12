@@ -78,7 +78,12 @@ def find_stale_sources(force: bool = False) -> list[tuple[Path, Path]]:
             if not raw_path.exists():
                 continue
 
-        raw_content = read_file(raw_path)
+        try:
+            raw_content = read_file(raw_path)
+        except (UnicodeDecodeError, OSError) as e:
+            print(f"  [skip] {wiki_page.name}: cannot read {source_file} ({type(e).__name__}) "
+                  f"— source_file should point to the converted .md")
+            continue
         current_hash = sha256(raw_content)
         cached_hash = cache.get(str(raw_path))
 
@@ -110,8 +115,27 @@ def main():
     parser = argparse.ArgumentParser(description="Refresh stale wiki source pages")
     parser.add_argument("--force", action="store_true", help="Force re-ingest all sources")
     parser.add_argument("--page", type=str, help="Refresh a specific wiki source page (e.g., sources/my-page)")
-    parser.add_argument("--dry-run", action="store_true", help="Only list stale pages, don't refresh")
+    parser.add_argument("--reingest", action="store_true",
+                        help="Actually re-ingest the stale pages via the API (default: report only)")
+    parser.add_argument("--mark", type=str,
+                        help="Record the current hash of a source, marking it as up to date")
     args = parser.parse_args()
+
+    if args.mark:
+        path = Path(args.mark).resolve()
+        if not path.exists():
+            print(f"File not found: {args.mark}")
+            sys.exit(1)
+        try:
+            content = read_file(path)
+        except (UnicodeDecodeError, OSError) as e:
+            print(f"Cannot read {args.mark} ({type(e).__name__}) — mark the converted .md instead.")
+            sys.exit(1)
+        cache = load_refresh_cache()
+        cache[str(path)] = sha256(content)
+        save_refresh_cache(cache)
+        print(f"  marked: {args.mark}")
+        return
 
     if args.page:
         # Refresh a single specific page
@@ -144,8 +168,8 @@ def main():
     for wiki_page, raw_path in stale:
         print(f"  • {wiki_page.name} ← {raw_path.relative_to(REPO_ROOT)}")
 
-    if args.dry_run:
-        print("\n[DRY RUN] No changes made.")
+    if not args.reingest:
+        print("\nRe-ingest these pages with /wiki-ingest.")
         return
 
     # Refresh each stale page

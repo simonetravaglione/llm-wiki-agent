@@ -21,6 +21,8 @@ from datetime import date
 
 import os
 
+from ingest import append_log
+
 REPO_ROOT = Path(__file__).parent.parent
 WIKI_DIR = REPO_ROOT / "wiki"
 INDEX_FILE = WIKI_DIR / "index.md"
@@ -106,11 +108,6 @@ def find_relevant_pages(question: str, index_content: str) -> list[Path]:
     if overview.exists() and overview not in relevant:
         relevant.insert(0, overview)
     return relevant[:15]  # cap to avoid context overflow
-
-
-def append_log(entry: str):
-    existing = read_file(LOG_FILE)
-    LOG_FILE.write_text(entry.strip() + "\n\n" + existing, encoding="utf-8")
 
 
 def query(question: str, save_path: str | None = None):
@@ -205,6 +202,11 @@ last_updated: {today}
 
 
 if __name__ == "__main__":
+    # Handle --log-add flag
+    if len(sys.argv) == 3 and sys.argv[1] == "--log-add":
+        append_log(sys.argv[2])
+        sys.exit(0)
+
     parser = argparse.ArgumentParser(description="Query the LLM Wiki")
     parser.add_argument("question", help="Question to ask the wiki")
     parser.add_argument("--save", nargs="?", const="", default=None,
