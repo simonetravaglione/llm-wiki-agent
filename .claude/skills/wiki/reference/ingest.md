@@ -36,6 +36,12 @@ arxiv2md for arXiv papers, pymupdf4llm for PDFs, markitdown for the rest.
    products discussed. **Read the existing page first and enrich it** — these
    pages accumulate across sources.
 
+   Create a page only when there is something to accumulate: an entity whose
+   ideas or actions the source engages with, or one that already appears
+   elsewhere in the wiki. Someone mentioned only as "wrote this book" belongs in
+   the source page, not in a page of their own — a cluster of authors and
+   publishers created from a single book only ever links to itself.
+
 7. Create or update concept pages `wiki/concepts/` for the key ideas and frameworks discussed. Same rule.
 
 8. Flag any contradiction with what the wiki already says, in the
