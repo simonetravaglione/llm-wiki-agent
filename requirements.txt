@@ -1,4 +1,15 @@
+# Required by the wiki skill — the agent path, no API key needed
+markitdown[all]~=0.1.6      # Office, HTML, structured text, audio
+pymupdf4llm~=1.27.2         # default PDF backend, used by tools/converter.py
+networkx~=3.6.1             # graph building and Louvain community detection
+tqdm~=4.67.3                # progress bar for tools/file_to_md.py
+
+# Optional conversion backends. tools/converter.py checks for them and picks
+# another, so the project works without either.
+# arxiv2markdown~=0.1.0     # arXiv papers from their LaTeX source
+# marker-pdf~=1.10.2        # complex or scanned PDFs — large, downloads ML models
+
+# Only for the standalone path, where tools/*.py call an LLM directly.
 # litellm 1.82.7–1.82.8 were compromised in a supply chain attack (Mar 2026).
 # Pin to a verified safe version. See: https://github.com/SamurAIGPT/llm-wiki-agent/issues/41
 litellm~=1.83.10
-networkx~=3.6.1
